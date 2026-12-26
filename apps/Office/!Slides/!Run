@@ -1,17 +1,7 @@
 #!/bin/sh
-# !Run for Slides. Double-clicked itself, it starts LibreOffice Impress (/usr/bin/soffice; MPL-2.0, its licence and
-# where its source is in /usr/share/doc/libreoffice) with a new presentation, in a window of its own (GTK 3 on the
-# desktop's X server). Given a presentation (the Filer's double-click on .pptx, .ppt or .odp), it shows it as a PDF:
-# LibreOffice, headless, converts it into a directory of /tmp, and MuPDF's viewer (/usr/bin/mutool, the PDF
-# application's, in ossys-agpl) shows the PDF, which is deleted when the window closes; without the PDF application the
-# presentation is opened in Impress instead. The conversion's LibreOffice profile is kept in /tmp for the session (made
-# at the first conversion, which is the slower), not in the home directory, which may be in Dropbox.
-[ $# -ge 1 ] || exec /usr/bin/soffice --impress
-[ -x /usr/bin/mutool ] || exec /usr/bin/soffice --impress "$@"
-dir="$(mktemp -d /tmp/Slides.XXXXXX)" || exit 1
-trap 'rm -rf "$dir"' EXIT
-name="${1##*/}"
-pdf="$dir/${name%.*}.pdf"
-/usr/bin/soffice "-env:UserInstallation=file:///tmp/.libreoffice-$(id -u)" --convert-to pdf --outdir "$dir" "$1" >/dev/null || exit 1
-[ -f "$pdf" ] || { echo "Slides: LibreOffice could not convert $name" >&2; exit 1; }
-/usr/bin/mutool view "$pdf"
+# !Run for Slides: LibreOffice Impress (/usr/bin/soffice; MPL-2.0, its licence and where its source is in /usr/share/doc/libreoffice)
+# in a window of its own (GTK 3 on the desktop's X server): a new presentation when double-clicked itself, else the
+# presentation it is given. What it says (GLib's warnings at its
+# start, as every GTK program's) goes to /tmp/soffice.log, so that no console opens for it; LibreOffice's program
+# does not link the system-log helper the GTK applications use (that would rebuild it).
+exec /usr/bin/soffice --impress "$@" >>/tmp/soffice.log 2>&1

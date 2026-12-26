@@ -47,24 +47,31 @@ container needs gperf, flex, bison, zip, unzip, xsltproc and bzip2
 `tests/convert.test.ts` converts a small `.odp` and `.pptx` (and a `.ppt`
 made from the `.odp` inside OSSys) to PDF on the whole stack in Node and
 checks the PDF's pages and text; it is skipped when LibreOffice is not built.
-`tests/slides.spec.ts` does it from a Terminal on the desktop, then opens a
-`.pptx`, a `.ppt` and an `.odp` from the Filer, which `/apps/Office/!Slides`
-shows in the PDF application (it needs ossys-agpl). The fixtures are made by
+`tests/slides.spec.ts` does it from a Terminal on the desktop; double-clicks the `.odp`, which opens in Impress; has
+the Filer's View as PDF show a `.pptx`, a `.ppt` and an `.odp` in the PDF application (it needs ossys-agpl); and
+double-clicks `!Write`, `!Sheets` and `!Slides`, each of which opens a new document in its module. The fixtures are made by
 `tests/fixtures/make.py`. `tests/impress.spec.ts` opens the `.odp` in
 Impress's window, types over its first slide's title, saves it (Ctrl+S) and
 saves it again as `.pptx` (Save As: GTK's file chooser, then LibreOffice's
 question of keeping the format), and checks that both files convert to PDFs
 holding the new title.
 
-## Slides
+## Applications
 
-`/apps/Office/!Slides`, double-clicked itself, starts Impress with a new
-presentation. It claims `pptx`, `ppt` and `odp`. Double-clicked, a
-presentation is converted to PDF in a directory of `/tmp` (LibreOffice's
-profile kept in `/tmp/.libreoffice-<uid>` for the session) and shown in
-MuPDF's viewer, `mutool view`, from the PDF application; the PDF is deleted
-when its window closes; without the PDF application the presentation opens in
-Impress.
+Three applications in `/apps/Office`, each a plain `!Run` that starts its LibreOffice module in a window of its own:
+`!Write` (Writer: `.odt`, `.docx`, `.doc`, `.rtf`), `!Sheets` (Calc: `.ods`, `.xlsx`, `.xls`, `.csv`) and `!Slides`
+(Impress: `.odp`, `.pptx`, `.ppt`). Double-clicked alone, each opens a new document; given a file, that file. Their
+`!Boot` files claim the types, so a double-click on a document opens it in its application. A presentation's menu
+(File) also has **View as PDF** (`!Slides/ViewPDF`): LibreOffice, headless, converts it in a directory of `/tmp`
+(LibreOffice's profile kept in `/tmp/.libreoffice-<uid>` for the session) and MuPDF's viewer, `mutool view`, from the
+PDF application (ossys-agpl), shows the PDF, deleted when its window closes; without the PDF application the entry is
+absent (`filer openwith ... --if /usr/bin/mutool`, the Filer's second ways to open a type).
+
+Where ossys-gtk-apps is installed too, `!Write` and `!Sheets` win a double-click on the types they share with AbiWord
+and Gnumeric (a directory's applications are set up in the order of their names, and the last to claim a type wins),
+and the file's menu keeps Open with AbiWord and Open with Gnumeric. Set run action... and Configure's File types
+override either. Their sprites are our own drawings (see NOTICE), in the base's Classic and 3D sets and in
+ossys-iconsets' Elementary set.
 
 ## Where it lives
 

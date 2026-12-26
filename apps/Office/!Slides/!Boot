@@ -1,6 +1,9 @@
 #!/bin/sh
-# !Boot for Slides: the presentations LibreOffice reads (PowerPoint's .pptx and .ppt, OpenDocument's .odp), which
-# !Run has LibreOffice make a PDF of, for the PDF application's viewer to show.
+# !Boot for Slides: the presentations LibreOffice reads (PowerPoint's .pptx and .ppt, OpenDocument's .odp): a double-click
+# opens them in Impress, and their menu has View as PDF (with the PDF application's viewer, /usr/bin/mutool, there).
 filer type pptx "$APP/!Run"
 filer type ppt "$APP/!Run"
 filer type odp "$APP/!Run"
+filer openwith pptx "View as PDF" --if /usr/bin/mutool "$APP/ViewPDF"
+filer openwith ppt "View as PDF" --if /usr/bin/mutool "$APP/ViewPDF"
+filer openwith odp "View as PDF" --if /usr/bin/mutool "$APP/ViewPDF"

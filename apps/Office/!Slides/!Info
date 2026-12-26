@@ -1,0 +1,6 @@
+name = "Slides"
+version = "26.8.4"
+description = "Presentations: LibreOffice Impress in a window of its own; opens .odp, .pptx and .ppt (View as PDF on their menu)"
+author = "OSSys"
+licence = "MPL-2.0"
+homepage = "https://www.libreoffice.org"

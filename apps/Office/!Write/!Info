@@ -1,0 +1,6 @@
+name = "Write"
+version = "26.8.4"
+description = "Word processor: LibreOffice Writer in a window of its own; opens .odt, .docx, .doc and .rtf"
+author = "OSSys"
+licence = "MPL-2.0"
+homepage = "https://www.libreoffice.org"

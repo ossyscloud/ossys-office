@@ -11,7 +11,9 @@
     "libreoffice"
   ],
   "apps": [
-    "Office/!Slides"
+    "Office/!Slides",
+    "Office/!Write",
+    "Office/!Sheets"
   ],
   "bundles": [],
   "iconsets": [],

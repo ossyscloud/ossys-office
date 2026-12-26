@@ -1,0 +1,12 @@
+#!/bin/sh
+# View as PDF, an entry of a presentation's menu (!Slides's !Boot): LibreOffice, headless, converts the presentation
+# into a directory of /tmp, and MuPDF's viewer (/usr/bin/mutool, the PDF application's, in ossys-agpl) shows the PDF,
+# which is deleted when the window closes. The conversion's LibreOffice profile is kept in /tmp for the session (made at
+# the first conversion, which is the slower), not in the home directory, which may be in Dropbox.
+dir="$(mktemp -d /tmp/Slides.XXXXXX)" || exit 1
+trap 'rm -rf "$dir"' EXIT
+name="${1##*/}"
+pdf="$dir/${name%.*}.pdf"
+/usr/bin/soffice "-env:UserInstallation=file:///tmp/.libreoffice-$(id -u)" --convert-to pdf --outdir "$dir" "$1" >/dev/null || exit 1
+[ -f "$pdf" ] || { echo "Slides: LibreOffice could not convert $name" >&2; exit 1; }
+/usr/bin/mutool view "$pdf"

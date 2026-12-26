@@ -1,0 +1,12 @@
+#!/bin/sh
+# !Boot for Write: the documents Writer reads (OpenDocument's .odt, Word's .docx and .doc, Rich Text .rtf). Where AbiWord
+# (ossys-gtk-apps) is there too, this application is read after it (the Filer reads a directory's applications in the
+# order of their names) and so wins a double-click; AbiWord's menu entry is kept in the file's menu.
+filer type odt "$APP/!Run"
+filer type docx "$APP/!Run"
+filer type doc "$APP/!Run"
+filer type rtf "$APP/!Run"
+filer openwith odt "Open with AbiWord" --if /apps/Office/!AbiWord/abiword /apps/Office/!AbiWord/!Run
+filer openwith docx "Open with AbiWord" --if /apps/Office/!AbiWord/abiword /apps/Office/!AbiWord/!Run
+filer openwith doc "Open with AbiWord" --if /apps/Office/!AbiWord/abiword /apps/Office/!AbiWord/!Run
+filer openwith rtf "Open with AbiWord" --if /apps/Office/!AbiWord/abiword /apps/Office/!AbiWord/!Run

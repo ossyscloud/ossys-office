@@ -1,0 +1,12 @@
+#!/bin/sh
+# !Boot for Sheets: the spreadsheets Calc reads (OpenDocument's .ods, Excel's .xlsx and .xls, and .csv). Where Gnumeric
+# (ossys-gtk-apps) is there too, this application is read after it (the Filer reads a directory's applications in the
+# order of their names) and so wins a double-click; Gnumeric's menu entry is kept in the file's menu.
+filer type ods "$APP/!Run"
+filer type xlsx "$APP/!Run"
+filer type xls "$APP/!Run"
+filer type csv "$APP/!Run"
+filer openwith ods "Open with Gnumeric" --if /apps/Office/!Gnumeric/gnumeric /apps/Office/!Gnumeric/!Run
+filer openwith xlsx "Open with Gnumeric" --if /apps/Office/!Gnumeric/gnumeric /apps/Office/!Gnumeric/!Run
+filer openwith xls "Open with Gnumeric" --if /apps/Office/!Gnumeric/gnumeric /apps/Office/!Gnumeric/!Run
+filer openwith csv "Open with Gnumeric" --if /apps/Office/!Gnumeric/gnumeric /apps/Office/!Gnumeric/!Run
