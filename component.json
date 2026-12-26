@@ -17,6 +17,7 @@
   "iconsets": [],
   "tests": [
     "tests/convert.test.ts",
-    "tests/slides.spec.ts"
+    "tests/slides.spec.ts",
+    "tests/impress.spec.ts"
   ]
 }

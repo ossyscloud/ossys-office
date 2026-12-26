@@ -1,5 +1,16 @@
 #!/bin/sh
-# soffice for OSSys (components/ossys-office; MPL-2.0): runs LibreOffice's program. Stage 1 has no windows, so it
-# is always headless (`soffice --convert-to pdf deck.pptx` is `soffice --headless --convert-to pdf deck.pptx`).
-# The user's profile is ~/.config/libreoffice, as on Linux.
-exec /usr/libexec/libreoffice/program/soffice.bin --headless "$@"
+# soffice: LibreOffice (/usr/libexec/libreoffice, MPL-2.0; its licence and where its source is in
+# /usr/share/doc/libreoffice). With --headless, or with an option that only converts or prints (--convert-to,
+# --print-to-file, --cat), it opens no window and needs no X server: those are given --headless here, as the program
+# has one VCL plugin besides the headless one, GTK 3, which it would otherwise choose before reading its options (a
+# dynamically linked LibreOffice falls back from GTK to the headless plugin when there is no display; this one cannot).
+# Otherwise its windows are GTK 3's, on the X server (display :0: on the desktop the X service starts when a program
+# connects to it). The user's profile is ~/.config/libreoffice. GTK is set as the GTK applications have it.
+export GDK_GL=disable GSETTINGS_BACKEND=memory NO_AT_BRIDGE=1
+for a in "$@"; do
+  case "$a" in
+    --convert-to|-convert-to|--print-to-file|-print-to-file|--cat|-cat|--script-cat|-script-cat)
+      exec /usr/libexec/libreoffice/program/soffice.bin --headless "$@" ;;
+  esac
+done
+exec /usr/libexec/libreoffice/program/soffice.bin "$@"

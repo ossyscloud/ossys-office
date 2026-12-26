@@ -3,7 +3,7 @@ ossys-office: which files are under which licence
 Everything here that is OSSys's own work is under the Mozilla Public License,
 version 2.0 (MPL-2.0), whose full text is LICENSE, as LibreOffice's own code
 is: the recipe (ports/libreoffice/build.sh and the scripts beside it: lo-cc,
-lo-cxx, nofork.c, std-prelude.hxx), the applications' files under apps/, the
+lo-cxx, nofork.c, dlsym.c, std-prelude.hxx, soffice, ossys.xcd), the applications' files under apps/, the
 tests and their fixtures' maker (tests/fixtures/make.py), component.json,
 this NOTICE and README.md.
 
@@ -23,7 +23,14 @@ under the GNU Lesser General Public License, version 3 or later
 links in libraries LibreOffice carries under their own licences (ICU,
 libxml2, HarfBuzz, FreeType, fontconfig, cairo, pixman, Expat, zlib, libpng,
 libjpeg-turbo, Boost and others): the image carries each one's licence text
-beside LibreOffice, as LibreOffice's own build gathers them.
+beside LibreOffice, as LibreOffice's own build gathers them. The program is
+also linked statically with the GTK stack of ossys-lgpl (GTK 3, GLib, Pango,
+ATK, gdk-pixbuf, cairo, pixman, fontconfig, FreeType, libepoxy: LGPL-2.1-or-
+later or MIT-style, each under its own licence, which the image carries in
+/usr/share/doc with that component's) and with X's libraries (MIT/X11). For
+the LGPL's libraries, what lets a user change them and link the program
+again is the complete source named below and in ossys-lgpl's recipes, with
+the base's build scripts that link them (LGPL-2.1 section 6(a)).
 
 LibreOffice's own source is not kept here: the recipe fetches its release by
 URL and checks it by SHA-256, and fetches the bundled libraries' releases
@@ -40,4 +47,4 @@ The licence of what each recipe here builds, as the image carries it. The
 base's licences recipe reads this list into /usr/share/doc/SOURCES.json and
 the Source code page; a recipe missing from it stops that recipe.
 
-    libreoffice       MPL-2.0 (or LGPL-3.0-or-later); its bundled libraries their own (MIT, BSD, ICU, FTL, Zlib, Boost and others)
+    libreoffice       MPL-2.0 (or LGPL-3.0-or-later); its bundled libraries their own (MIT, BSD, ICU, FTL, Zlib, Boost and others); the GTK stack linked in, LGPL-2.1-or-later and MIT-style

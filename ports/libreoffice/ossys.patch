@@ -151,6 +151,27 @@
  
  AC_MSG_CHECKING([whether to enable Embedded OpenType support])
  if test "$enable_eot" = "yes"; then
+@@ -14866,7 +14885,7 @@
+         XINERAMA_LINK=dynamic
+     elif test -e "$XINERAMALIB/libXinerama.a"; then
+         # static version
+-        if echo $host_cpu | $GREP -E 'i[[3456]]86' 2>/dev/null >/dev/null; then
++        if echo $host_cpu | $GREP -E 'i[[3456]]86|wasm32' 2>/dev/null >/dev/null; then
+             USE_XINERAMA=TRUE
+             XINERAMA_LINK=static
+         else
+--- a/desktop/Module_desktop.mk
++++ b/desktop/Module_desktop.mk
+@@ -102,7 +102,8 @@
+ 
+ else ifeq (,$(filter MACOSX ANDROID iOS HAIKU EMSCRIPTEN,$(OS)))
+ 
+-ifeq (,$(filter FUZZERS,$(BUILD_TYPE)))
++# (A build without dynamic loading links the whole office into every executable: soffice.bin is started directly.)
++ifeq (,$(filter FUZZERS,$(BUILD_TYPE))$(DISABLE_DYNLOADING))
+ $(eval $(call gb_Module_add_targets,desktop,\
+     Executable_oosplash \
+ ))
 --- a/external/curl/ExternalProject_curl.mk
 +++ b/external/curl/ExternalProject_curl.mk
 @@ -54,6 +54,7 @@
@@ -172,6 +193,16 @@
  					--prefix=/ \
  					--with-add-fonts=$(fontconfig_add_fonts) \
  					--with-cache-dir=/usr/lib/fontconfig/cache \
+--- a/external/harfbuzz/ExternalProject_harfbuzz.mk
++++ b/external/harfbuzz/ExternalProject_harfbuzz.mk
+@@ -64,6 +64,7 @@
+ 			-Dicu=enabled \
+ 			-Dicu_builtin=true \
+ 			-Dgraphite2=enabled \
++			$(if $(SYSTEM_FREETYPE),-Dfreetype=enabled) \
+ 			$(if $(filter MSC_TRUE,$(COM)_$(MSVC_USE_DEBUG_RUNTIME)),-Db_vscrt=mdd) \
+ 			$(if $(filter-out $(BUILD_PLATFORM),$(HOST_PLATFORM))$(WSL),--cross-file cross-file.txt) && \
+ 		$(MESON) compile -C builddir libs \
 --- a/external/icu/ExternalProject_icu.mk
 +++ b/external/icu/ExternalProject_icu.mk
 @@ -87,6 +87,7 @@
@@ -182,6 +213,19 @@
  		$(if $(filter MACOSX,$(OS)), \
  			&& $(PERL) $(SRCDIR)/solenv/bin/macosx-change-install-names.pl shl \
  				URELIB \
+--- a/libreofficekit/Module_libreofficekit.mk
++++ b/libreofficekit/Module_libreofficekit.mk
+@@ -22,8 +22,8 @@
+ 
+ ifneq ($(ENABLE_GTK3),)
+ $(eval $(call gb_Module_add_targets,libreofficekit,\
+-    Library_libreofficekitgtk \
+-    Executable_gtktiledviewer \
++    $(if $(DISABLE_DYNLOADING),,Library_libreofficekitgtk) \
++    $(if $(DISABLE_DYNLOADING),,Executable_gtktiledviewer) \
+ ))
+ endif # ($(ENABLE_GTK3),)
+ 
 --- a/Repository.mk
 +++ b/Repository.mk
 @@ -34,6 +34,7 @@
@@ -339,6 +383,125 @@
  endif
  
  # vim: set noet sw=4 ts=4:
+--- a/vcl/source/window/builder.cxx
++++ b/vcl/source/window/builder.cxx
+@@ -1000,10 +1000,10 @@
+ 
+ }
+ 
+-#if defined DISABLE_DYNLOADING && !HAVE_FEATURE_DESKTOP
++#if defined DISABLE_DYNLOADING && (!HAVE_FEATURE_DESKTOP || defined LINUX)
+ 
+ // This ifdef branch is mainly for building for the Collabora Online
+-// -based mobile apps for Android and iOS.
++// -based mobile apps for Android and iOS (and for a static Linux build).
+ 
+ extern "C" VclBuilder::customMakeWidget lo_get_custom_widget_func(const char* name);
+ 
+@@ -1095,9 +1095,10 @@
+         else
+             pFunction = reinterpret_cast<VclBuilder::customMakeWidget>(
+                 aI->second->getFunctionSymbol(sFunction));
+-#elif !HAVE_FEATURE_DESKTOP || (defined __EMSCRIPTEN__ && !ENABLE_QT5)
++#elif !HAVE_FEATURE_DESKTOP || (defined __EMSCRIPTEN__ && !ENABLE_QT5) || defined LINUX
+         // This ifdef branch is mainly for building for either the
+-        // Android or iOS apps, or the Collabora Online as WASM thing.
++        // Android or iOS apps, or the Collabora Online as WASM thing
++        // (and a static Linux build, whose dlsym finds nothing in the program).
+         pFunction = lo_get_custom_widget_func(sFunction.toUtf8().getStr());
+         SAL_WARN_IF(!pFunction, "vcl.builder", "Could not find " << sFunction);
+         assert(pFunction);
+--- a/vcl/unx/gtk3/fpicker/SalGtkFilePicker.hxx
++++ b/vcl/unx/gtk3/fpicker/SalGtkFilePicker.hxx
+@@ -35,7 +35,7 @@
+ 
+ // Implementation class for the XFilePicker Interface
+ 
+-struct FilterEntry;
++struct GtkFilterEntry;
+ struct ElementEntry_Impl;
+ 
+ 
+@@ -147,7 +147,7 @@
+     private:
+         css::uno::Reference< css::ui::dialogs::XFilePickerListener >
+             m_xListener;
+-        std::unique_ptr<std::vector<FilterEntry>> m_pFilterVector;
++        std::unique_ptr<std::vector<GtkFilterEntry>> m_pFilterVector;
+         GtkWidget  *m_pVBox;
+         GtkWidget  *m_pFilterExpander;
+         GtkWidget  *m_pFilterView;
+--- a/vcl/unx/gtk3/fpicker/SalGtkFilePicker.cxx
++++ b/vcl/unx/gtk3/fpicker/SalGtkFilePicker.cxx
+@@ -61,7 +61,7 @@
+ using namespace ::com::sun::star::beans;
+ using namespace ::com::sun::star::uno;
+ 
+-struct FilterEntry
++struct GtkFilterEntry
+ {
+ protected:
+     OUString     m_sTitle;
+@@ -70,7 +70,7 @@
+     css::uno::Sequence< css::beans::StringPair >       m_aSubFilters;
+ 
+ public:
+-    FilterEntry( OUString _aTitle, OUString _aFilter )
++    GtkFilterEntry( OUString _aTitle, OUString _aFilter )
+         :m_sTitle(std::move( _aTitle ))
+         ,m_sFilter(std::move( _aFilter ))
+     {
+@@ -91,12 +91,12 @@
+     const css::beans::StringPair*   endSubFilters() const { return m_aSubFilters.end(); }
+ };
+ 
+-bool FilterEntry::hasSubFilters() const
++bool GtkFilterEntry::hasSubFilters() const
+ {
+     return m_aSubFilters.hasElements();
+ }
+ 
+-void FilterEntry::getSubFilters( css::uno::Sequence< css::beans::StringPair >& _rSubFilterList )
++void GtkFilterEntry::getSubFilters( css::uno::Sequence< css::beans::StringPair >& _rSubFilterList )
+ {
+     _rSubFilterList = m_aSubFilters;
+ }
+@@ -465,7 +465,7 @@
+     public:
+         explicit FilterTitleMatch( const OUString& _rTitle ) : rTitle( _rTitle ) { }
+ 
+-        bool operator () ( const FilterEntry& _rEntry )
++        bool operator () ( const GtkFilterEntry& _rEntry )
+         {
+             bool bMatch;
+             if( !_rEntry.hasSubFilters() )
+@@ -524,7 +524,7 @@
+ {
+     if( !m_pFilterVector )
+     {
+-        m_pFilterVector.reset( new std::vector<FilterEntry> );
++        m_pFilterVector.reset( new std::vector<GtkFilterEntry> );
+ 
+         // set the first filter to the current filter
+         if ( m_aCurrentFilter.isEmpty() )
+@@ -545,7 +545,7 @@
+     ensureFilterVector( aTitle );
+ 
+     // append the filter
+-    m_pFilterVector->insert( m_pFilterVector->end(), FilterEntry( aTitle, aFilter ) );
++    m_pFilterVector->insert( m_pFilterVector->end(), GtkFilterEntry( aTitle, aFilter ) );
+ }
+ 
+ void SAL_CALL SalGtkFilePicker::setCurrentFilter( const OUString& aTitle )
+@@ -640,7 +640,7 @@
+ 
+     // append the filter
+     for( const auto& rSubFilter : aFilters )
+-        m_pFilterVector->insert( m_pFilterVector->end(), FilterEntry( rSubFilter.First, rSubFilter.Second ) );
++        m_pFilterVector->insert( m_pFilterVector->end(), GtkFilterEntry( rSubFilter.First, rSubFilter.Second ) );
+ 
+ }
+ 
 --- a/xmlsecurity/Library_xmlsecurity.mk
 +++ b/xmlsecurity/Library_xmlsecurity.mk
 @@ -44,7 +44,7 @@

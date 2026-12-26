@@ -3,6 +3,8 @@
 # and ossys-c++, threaded, with C++ exceptions, and the flags gbuild gives a Linux build that mean nothing here dropped
 # (position-independent code, ELF linker options: a program here is one static WebAssembly module).
 #
+# A program that links GTK 3 is linked with --fpcast-emu (below).
+#
 # setjmp and longjmp are WebAssembly exceptions (-ossys-sjlj): every C file is compiled so, a C++ file only when it
 # names setjmp (compiling C++ under -ossys-sjlj sends it through toolchains/musl/dl/sjlj-cleanups.ts, which LibreOffice's
 # thousands of files that never call setjmp do not need), and every link is made so, without Asyncify.
@@ -24,6 +26,12 @@ for a in "$@"; do
     *) args+=("$a") ;;
   esac
 done
+# The GTK stack's X and zlib headers and its libraries, as build.sh's directories of links name them (as the system's
+# would be on Linux: LibreOffice includes zlib.h and X's headers with no flags for them), searched after the others.
+sys="$root/.cache/ports/libreoffice-build/sys"
+if [ -d "$sys" ]; then
+  if [ "$link" = 1 ]; then args+=(-L"$sys/lib"); else args+=(-idirafter "$sys/include"); fi
+fi
 # HarfBuzz makes -Wunused an error by a pragma, which clang 23 takes to include -Wunused-template, which its own
 # headers trip; its macro for leaving those pragmas out is given to everything (only HarfBuzz reads it).
 args=(-DHB_NO_PRAGMA_GCC_DIAGNOSTIC_ERROR ${args[@]+"${args[@]}"})
@@ -41,7 +49,26 @@ if [ "$link" = 1 ]; then
   if [ ! -f "$nofork" ] || [ "$here/nofork.c" -nt "$nofork" ]; then
     OSSYS_CC_SJLJ=1 "$root/toolchains/musl/ossys-cc" -O2 -c "$here/nofork.c" -o "$nofork.$$" && mv "$nofork.$$" "$nofork"
   fi
-  args=("$nofork" ${args[@]+"${args[@]}"})
+  # The flavours of the GTK stack's libraries that call setjmp built for programs without Asyncify come before the
+  # ordinary ones (build.sh): cairo, gdk-pixbuf, libpng and FreeType.
+  ports="$root/.cache/ports"
+  args=("$nofork" -L"$ports/cairo-sjlj/lib" -L"$ports/gdk-pixbuf-sjlj/lib" -L"$ports/dev-threads-sjlj/lib" ${args[@]+"${args[@]}"})
+  # A program with GTK in it is linked with Binaryen's --fpcast-emu, as every GTK program is (GLib and GTK call
+  # functions through pointers of the wrong type: components/ossys-lgpl/ports/gtk3/NOTES.md), its one type of
+  # function having 19 parameters (LibreOffice has functions of 19; LO_FUNC_PARAMS sets another number).
+  # It also takes dlsym.c's dlsym, which finds the GTK functions LibreOffice's gtk3 plugin asks the program for.
+  for a in ${args[@]+"${args[@]}"}; do
+    case "$a" in
+      -lgtk-3|*/libgtk-3.a)
+        export OSSYS_CC_FPCAST="${LO_FUNC_PARAMS:-19}"
+        dlsym="$ports/libreoffice-dlsym.o"
+        if [ ! -f "$dlsym" ] || [ "$here/dlsym.c" -nt "$dlsym" ]; then
+          OSSYS_CC_SJLJ=1 "$root/toolchains/musl/ossys-cc" -pthread -O2 -Wall -Werror -c "$here/dlsym.c" -o "$dlsym.$$" && mv "$dlsym.$$" "$dlsym"
+        fi
+        args=("$dlsym" "${args[@]}")
+        break ;;
+    esac
+  done
   # Without function names (67 MB of soffice.bin's 238): ossys-cc takes them out only when it runs wasm-opt, which a
   # program with no Asyncify and no other pass skips. OSSYS_CC_DEBUG=1 keeps them, so a trap's stack can be read.
   [ -n "${OSSYS_CC_DEBUG:-}" ] || args+=(-Wl,--strip-all)
