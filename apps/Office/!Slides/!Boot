@@ -1,0 +1,6 @@
+#!/bin/sh
+# !Boot for Slides: the presentations LibreOffice reads (PowerPoint's .pptx and .ppt, OpenDocument's .odp), which
+# !Run has LibreOffice make a PDF of, for the PDF application's viewer to show.
+filer type pptx "$APP/!Run"
+filer type ppt "$APP/!Run"
+filer type odp "$APP/!Run"

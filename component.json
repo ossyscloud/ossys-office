@@ -1,0 +1,22 @@
+{
+  "name": "ossys-office",
+  "licence": "MPL-2.0",
+  "required": false,
+  "needs": [
+    "ossys",
+    "ossys-gnu",
+    "ossys-lgpl"
+  ],
+  "ports": [
+    "libreoffice"
+  ],
+  "apps": [
+    "Office/!Slides"
+  ],
+  "bundles": [],
+  "iconsets": [],
+  "tests": [
+    "tests/convert.test.ts",
+    "tests/slides.spec.ts"
+  ]
+}

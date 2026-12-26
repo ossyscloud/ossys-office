@@ -1,0 +1,43 @@
+ossys-office: which files are under which licence
+
+Everything here that is OSSys's own work is under the Mozilla Public License,
+version 2.0 (MPL-2.0), whose full text is LICENSE, as LibreOffice's own code
+is: the recipe (ports/libreoffice/build.sh and the scripts beside it: lo-cc,
+lo-cxx, nofork.c, std-prelude.hxx), the applications' files under apps/, the
+tests and their fixtures' maker (tests/fixtures/make.py), component.json,
+this NOTICE and README.md.
+
+    Copyright (c) 2026, Nick Brown
+
+    This Source Code Form is subject to the terms of the Mozilla Public
+    License, v. 2.0. If a copy of the MPL was not distributed with this
+    file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+ports/libreoffice/ossys.patch holds changes to LibreOffice and is under
+LibreOffice's licence: MPL-2.0 for the files it changes that are
+LibreOffice's own (most carry the MPL-2.0 header), and, for the few
+files LibreOffice still has under the Apache-2.0 licence with the MPL-2.0
+over it, the same terms as the file. LibreOffice as a whole is also offered
+under the GNU Lesser General Public License, version 3 or later
+(LGPL-3.0-or-later), whose text is LICENSES/LGPL-3.0.txt, and the build
+links in libraries LibreOffice carries under their own licences (ICU,
+libxml2, HarfBuzz, FreeType, fontconfig, cairo, pixman, Expat, zlib, libpng,
+libjpeg-turbo, Boost and others): the image carries each one's licence text
+beside LibreOffice, as LibreOffice's own build gathers them.
+
+LibreOffice's own source is not kept here: the recipe fetches its release by
+URL and checks it by SHA-256, and fetches the bundled libraries' releases
+from the addresses and with the SHA-256s LibreOffice's download.lst names.
+The image carries LibreOffice's licence and a SOURCE note in
+/usr/share/doc/libreoffice. Those releases, with this repository's files at
+the commit the base pins and the base's build scripts, are the
+corresponding source of what is built from them (MPL-2.0 section 3.2, and
+LGPL-3.0 section 4 for those who take it under that licence).
+
+Programs' licences, by recipe
+
+The licence of what each recipe here builds, as the image carries it. The
+base's licences recipe reads this list into /usr/share/doc/SOURCES.json and
+the Source code page; a recipe missing from it stops that recipe.
+
+    libreoffice       MPL-2.0 (or LGPL-3.0-or-later); its bundled libraries their own (MIT, BSD, ICU, FTL, Zlib, Boost and others)

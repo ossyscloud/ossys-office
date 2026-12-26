@@ -1,0 +1,5 @@
+#!/bin/sh
+# soffice for OSSys (components/ossys-office; MPL-2.0): runs LibreOffice's program. Stage 1 has no windows, so it
+# is always headless (`soffice --convert-to pdf deck.pptx` is `soffice --headless --convert-to pdf deck.pptx`).
+# The user's profile is ~/.config/libreoffice, as on Linux.
+exec /usr/libexec/libreoffice/program/soffice.bin --headless "$@"

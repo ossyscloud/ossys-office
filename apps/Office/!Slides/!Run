@@ -1,0 +1,15 @@
+#!/bin/sh
+# !Run for Slides: a presentation shown as a PDF. LibreOffice (/usr/bin/soffice, headless; MPL-2.0, its licence and
+# where its source is in /usr/share/doc/libreoffice) converts it into a directory of /tmp, and MuPDF's viewer
+# (/usr/bin/mutool, the PDF application's, in ossys-agpl) shows the PDF; it is deleted when the window closes.
+# LibreOffice's profile is kept in /tmp for the session (made at the first conversion, which is the slower), not
+# in the home directory, which may be in Dropbox.
+[ $# -ge 1 ] || { echo "Slides: no presentation given" >&2; exit 2; }
+[ -x /usr/bin/mutool ] || { echo "Slides: the PDF application, which shows the slides, is not in this system" >&2; exit 1; }
+dir="$(mktemp -d /tmp/Slides.XXXXXX)" || exit 1
+trap 'rm -rf "$dir"' EXIT
+name="${1##*/}"
+pdf="$dir/${name%.*}.pdf"
+/usr/bin/soffice "-env:UserInstallation=file:///tmp/.libreoffice-$(id -u)" --convert-to pdf --outdir "$dir" "$1" >/dev/null || exit 1
+[ -f "$pdf" ] || { echo "Slides: LibreOffice could not convert $name" >&2; exit 1; }
+/usr/bin/mutool view "$pdf"

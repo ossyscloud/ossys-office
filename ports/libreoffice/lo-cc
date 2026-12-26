@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# LibreOffice's C and C++ compilers for OSSys (CC and CXX of its configure: `lo-cc` and `lo-cxx`, a link to this): ossys-cc
+# and ossys-c++, threaded, with C++ exceptions, and the flags gbuild gives a Linux build that mean nothing here dropped
+# (position-independent code, ELF linker options: a program here is one static WebAssembly module).
+#
+# setjmp and longjmp are WebAssembly exceptions (-ossys-sjlj): every C file is compiled so, a C++ file only when it
+# names setjmp (compiling C++ under -ossys-sjlj sends it through toolchains/musl/dl/sjlj-cleanups.ts, which LibreOffice's
+# thousands of files that never call setjmp do not need), and every link is made so, without Asyncify.
+set -euo pipefail
+here="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+root="${OSSYS_ROOT:-$(cd "$here/../../../.." && pwd)}"
+cxx=""
+case "$(basename "$0")" in *cxx*|*++*) cxx=1 ;; esac
+export OSSYS_CC_THREADS=1
+args=() link=1 sources=()
+for a in "$@"; do
+  case "$a" in -c|-E|-S|-M|-MM|--version|-v|-dumpmachine|-print-*|-fsyntax-only) link=0 ;; esac
+  case "$a" in
+    -fPIC|-fpic|-fPIE|-fpie|-pie|-rdynamic|-shared) ;;
+    -Wl,-z,*|-Wl,--start-group|-Wl,--end-group|-Wl,-O1|-Wl,-S|-Wl,-Bsymbolic*|-Wl,--no-as-needed|-Wl,--as-needed) ;;
+    -Wl,--hash-style=*|-Wl,-rpath,*|-Wl,-rpath-link,*|-Wl,--soname=*|-Wl,-soname,*|-Wl,--version-script=*|-Wl,--undefined-version|-Wl,--gdb-index) ;;
+    -fstack-protector*|-fstack-clash-protection|-fcf-protection*|-gsplit-dwarf|-ggdb*|-g|-g1|-g2|-g3|-fno-omit-frame-pointer) ;;
+    *.c|*.cxx|*.cpp|*.cc|*.C) sources+=("$a"); args+=("$a") ;;
+    *) args+=("$a") ;;
+  esac
+done
+# HarfBuzz makes -Wunused an error by a pragma, which clang 23 takes to include -Wunused-template, which its own
+# headers trip; its macro for leaving those pragmas out is given to everything (only HarfBuzz reads it).
+args=(-DHB_NO_PRAGMA_GCC_DIAGNOSTIC_ERROR ${args[@]+"${args[@]}"})
+sjlj=1
+if [ -n "$cxx" ] && [ "$link" = 0 ]; then
+  sjlj=0
+  for s in ${sources[@]+"${sources[@]}"}; do
+    case "$s" in *.c) sjlj=1 ;; *) [ -f "$s" ] && grep -q 'setjmp' "$s" && sjlj=1 ;; esac
+  done
+fi
+export OSSYS_CC_SJLJ=$sjlj
+# A link takes our fork in place of the C library's (nofork.c), compiled once.
+if [ "$link" = 1 ]; then
+  nofork="$root/.cache/ports/libreoffice-nofork.o"
+  if [ ! -f "$nofork" ] || [ "$here/nofork.c" -nt "$nofork" ]; then
+    OSSYS_CC_SJLJ=1 "$root/toolchains/musl/ossys-cc" -O2 -c "$here/nofork.c" -o "$nofork.$$" && mv "$nofork.$$" "$nofork"
+  fi
+  args=("$nofork" ${args[@]+"${args[@]}"})
+  # Without function names (67 MB of soffice.bin's 238): ossys-cc takes them out only when it runs wasm-opt, which a
+  # program with no Asyncify and no other pass skips. OSSYS_CC_DEBUG=1 keeps them, so a trap's stack can be read.
+  [ -n "${OSSYS_CC_DEBUG:-}" ] || args+=(-Wl,--strip-all)
+fi
+if [ -n "$cxx" ]; then
+  # LibreOffice's own C++ (gbuild defines LIBO_INTERNAL_ONLY for it, never for the bundled libraries) gets the
+  # standard headers it leans on (std-prelude.hxx).
+  if [ "$link" = 0 ]; then
+    for a in ${args[@]+"${args[@]}"}; do [ "$a" = -DLIBO_INTERNAL_ONLY ] && { args=(-include "$here/std-prelude.hxx" "${args[@]}"); break; }; done
+  fi
+  export OSSYS_CXX_EXCEPTIONS=1
+  exec "$root/toolchains/musl/ossys-c++" ${args[@]+"${args[@]}"}
+fi
+exec "$root/toolchains/musl/ossys-cc" ${args[@]+"${args[@]}"}
