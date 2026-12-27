@@ -11,6 +11,7 @@ test("a presentation converted in a Terminal, .odp opened in Impress by a double
   test.setTimeout(240_000);
   await boot(page);
   const term = await openTerminal(page);
+  test.skip(!(await sh(page, term, "test -x /usr/libexec/libreoffice/program/soffice.bin && echo yes || echo no")).includes("yes"), "no LibreOffice in the image");
   await sh(page, term, `echo ${DECK} | base64 -d > /home/deck.odp`);
   expect(await sh(page, term, "cd /home && soffice --convert-to pdf deck.odp >/dev/null; echo rc=$?", 120_000)).toContain("rc=0");
   // (Compared without white space: the Terminal's text is read as the screen shows it.)
