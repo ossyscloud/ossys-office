@@ -1,0 +1,4 @@
+#!/bin/sh
+# !Boot for Formula: the formulas LibreOffice Math reads (OpenDocument's .odf and MathML's .mml).
+filer type odf "$APP/!Run"
+filer type mml "$APP/!Run"

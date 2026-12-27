@@ -106,3 +106,16 @@ members = [("[Content_Types].xml", types),
            ("ppt/slideLayouts/_rels/slideLayout1.xml.rels", rels([("rId1", f"{R}/slideMaster", "../slideMasters/slideMaster1.xml")])),
            ("ppt/theme/theme1.xml", theme)] + members
 write_zip(os.path.join(here, "deck.pptx"), members)
+
+# ---- OpenDocument drawing (for Diagrams) and MathML (for Formula) ----
+drawing = (f'<?xml version="1.0" encoding="UTF-8"?><office:document-content {NS}>'
+           '<office:automatic-styles/><office:body><office:drawing><draw:page draw:name="page1" draw:master-page-name="Default">'
+           '<draw:rect svg:x="2cm" svg:y="2cm" svg:width="8cm" svg:height="3cm"><text:p>OSSys Diagrams</text:p></draw:rect>'
+           '<draw:ellipse svg:x="12cm" svg:y="6cm" svg:width="6cm" svg:height="4cm"><text:p>A box and an ellipse</text:p></draw:ellipse>'
+           '</draw:page></office:drawing></office:body></office:document-content>')
+write_zip(os.path.join(here, "sketch.odg"),
+          [("content.xml", drawing), ("styles.xml", styles),
+           ("META-INF/manifest.xml", manifest.replace("opendocument.presentation", "opendocument.graphics"))],
+          stored_first=("mimetype", "application/vnd.oasis.opendocument.graphics"))
+with open(os.path.join(here, "sum.mml"), "w") as f:
+    f.write('<math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>e</mi><mo>=</mo><mi>m</mi><msup><mi>c</mi><mn>2</mn></msup></mrow></math>\n')

@@ -13,8 +13,11 @@
   "apps": [
     "Office/!Slides",
     "Office/!Write",
-    "Office/!Sheets"
+    "Office/!Sheets",
+    "Office/!Diagrams",
+    "Office/!Formula"
   ],
+  "apps-need": "usr/libexec/libreoffice/program/soffice.bin",
   "bundles": [],
   "iconsets": [],
   "tests": [

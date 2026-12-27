@@ -1,0 +1,6 @@
+name = "Formula"
+version = "26.8.4"
+description = "Formula editor: LibreOffice Math in a window of its own; opens .odf and MathML's .mml"
+author = "OSSys"
+licence = "MPL-2.0"
+homepage = "https://www.libreoffice.org"

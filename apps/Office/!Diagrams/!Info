@@ -1,0 +1,6 @@
+name = "Diagrams"
+version = "26.8.4"
+description = "Drawings and diagrams: LibreOffice Draw in a window of its own; opens .odg, .otg and .fodg, and Visio's, CorelDRAW's and Publisher's files"
+author = "OSSys"
+licence = "MPL-2.0"
+homepage = "https://www.libreoffice.org"

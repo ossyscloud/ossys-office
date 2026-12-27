@@ -3,8 +3,8 @@ ossys-office: which files are under which licence
 Everything here that is OSSys's own work is under the Mozilla Public License,
 version 2.0 (MPL-2.0), whose full text is LICENSE, as LibreOffice's own code
 is: the recipe (ports/libreoffice/build.sh and the scripts beside it: lo-cc,
-lo-cxx, nofork.c, dlsym.c, std-prelude.hxx, soffice, ossys.xcd), the applications' files under apps/ (Write, Sheets and Slides, with their sprites drawn for OSSys, which carry no mark of LibreOffice and are in the base's icon sets and in ossys-iconsets, under those licences), the
-tests and their fixtures' maker (tests/fixtures/make.py), component.json,
+lo-cxx, nofork.c, dlsym.c, std-prelude.hxx, soffice, ossys.xcd), the applications' files under apps/ (Write, Sheets, Slides, Diagrams and Formula, with their sprites drawn for OSSys, which carry no mark of LibreOffice and are in the base's icon sets and in ossys-iconsets, under those licences), the
+tests, their fixtures and the fixtures' maker (tests/fixtures/make.py), component.json,
 this NOTICE and README.md.
 
     Copyright (c) 2026, Nick Brown

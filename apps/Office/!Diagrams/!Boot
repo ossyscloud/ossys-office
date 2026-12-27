@@ -1,0 +1,11 @@
+#!/bin/sh
+# !Boot for Diagrams: the drawings LibreOffice Draw reads (OpenDocument's .odg, its template .otg and its flat form
+# .fodg; Visio's .vsd and .vsdx, CorelDRAW's .cdr and Publisher's .pub, which it imports and saves as OpenDocument).
+# SVG, PDF and pictures stay with the applications that have them.
+filer type odg "$APP/!Run"
+filer type otg "$APP/!Run"
+filer type fodg "$APP/!Run"
+filer type vsd "$APP/!Run"
+filer type vsdx "$APP/!Run"
+filer type cdr "$APP/!Run"
+filer type pub "$APP/!Run"

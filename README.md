@@ -49,7 +49,8 @@ made from the `.odp` inside OSSys) to PDF on the whole stack in Node and
 checks the PDF's pages and text; it is skipped when LibreOffice is not built.
 `tests/slides.spec.ts` does it from a Terminal on the desktop; double-clicks the `.odp`, which opens in Impress; has
 the Filer's View as PDF show a `.pptx`, a `.ppt` and an `.odp` in the PDF application (it needs ossys-agpl); and
-double-clicks `!Write`, `!Sheets` and `!Slides`, each of which opens a new document in its module. The fixtures are made by
+double-clicks `!Write`, `!Sheets` and `!Slides`, each of which opens a new document in its module; and double-clicks a
+drawing (`sketch.odg`) and a formula (`sum.mml`), which open in Diagrams (Draw) and Formula (Math). The fixtures are made by
 `tests/fixtures/make.py`. `tests/impress.spec.ts` opens the `.odp` in
 Impress's window, types over its first slide's title, saves it (Ctrl+S) and
 saves it again as `.pptx` (Save As: GTK's file chooser, then LibreOffice's
@@ -58,9 +59,12 @@ holding the new title.
 
 ## Applications
 
-Three applications in `/apps/Office`, each a plain `!Run` that starts its LibreOffice module in a window of its own:
-`!Write` (Writer: `.odt`, `.docx`, `.doc`, `.rtf`), `!Sheets` (Calc: `.ods`, `.xlsx`, `.xls`, `.csv`) and `!Slides`
-(Impress: `.odp`, `.pptx`, `.ppt`). Double-clicked alone, each opens a new document; given a file, that file. Their
+Five applications in `/apps/Office`, each a plain `!Run` that starts its LibreOffice module in a window of its own:
+`!Write` (Writer: `.odt`, `.docx`, `.doc`, `.rtf`), `!Sheets` (Calc: `.ods`, `.xlsx`, `.xls`, `.csv`), `!Slides`
+(Impress: `.odp`, `.pptx`, `.ppt`), `!Diagrams` (Draw: `.odg`, `.otg`, `.fodg`, and Visio's `.vsd` and `.vsdx`,
+CorelDRAW's `.cdr` and Publisher's `.pub`, which it imports) and `!Formula` (Math: `.odf`, `.mml`). Draw's application
+is Diagrams because `/apps/!Draw` is the base's own drawing program; SVG, PDF and pictures stay with the applications
+that have them. Double-clicked alone, each opens a new document; given a file, that file. Their
 `!Boot` files claim the types, so a double-click on a document opens it in its application. A presentation's menu
 (File) also has **View as PDF** (`!Slides/ViewPDF`): LibreOffice, headless, converts it in a directory of `/tmp`
 (LibreOffice's profile kept in `/tmp/.libreoffice-<uid>` for the session) and MuPDF's viewer, `mutool view`, from the
@@ -72,6 +76,10 @@ and Gnumeric (a directory's applications are set up in the order of their names,
 and the file's menu keeps Open with AbiWord and Open with Gnumeric. Set run action... and Configure's File types
 override either. Their sprites are our own drawings (see NOTICE), in the base's Classic and 3D sets and in
 ossys-iconsets' Elementary set.
+
+`component.json`'s `apps-need` names LibreOffice's program in the ports' output: an image built while LibreOffice is
+not (the recipe runs only with `OSSYS_LIBREOFFICE=1`, or once it has been built) has none of the five, so nothing
+claims a document type for a program that is absent.
 
 ## Where it lives
 
