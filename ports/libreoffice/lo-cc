@@ -50,9 +50,10 @@ if [ "$link" = 1 ]; then
     OSSYS_CC_SJLJ=1 "$root/toolchains/musl/ossys-cc" -O2 -c "$here/nofork.c" -o "$nofork.$$" && mv "$nofork.$$" "$nofork"
   fi
   # The flavours of the GTK stack's libraries that call setjmp built for programs without Asyncify come before the
-  # ordinary ones (build.sh): cairo, gdk-pixbuf, libpng and FreeType.
+  # ordinary ones: cairo, gdk-pixbuf, libpng and FreeType, and no others (build.sh's directory of links to them:
+  # beside the last two is a LibTIFF of GIMP's, which would be taken for LibreOffice's own).
   ports="$root/.cache/ports"
-  args=("$nofork" -L"$ports/cairo-sjlj/lib" -L"$ports/gdk-pixbuf-sjlj/lib" -L"$ports/dev-threads-sjlj/lib" ${args[@]+"${args[@]}"})
+  args=("$nofork" -L"$sys/sjlj" ${args[@]+"${args[@]}"})
   # A program with GTK in it is linked with Binaryen's --fpcast-emu, as every GTK program is (GLib and GTK call
   # functions through pointers of the wrong type: components/ossys-lgpl/ports/gtk3/NOTES.md), its one type of
   # function having 19 parameters (LibreOffice has functions of 19; LO_FUNC_PARAMS sets another number).
