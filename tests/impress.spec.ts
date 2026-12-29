@@ -66,9 +66,9 @@ test("Impress: a presentation opened, a slide's title typed over, saved as .odp 
   await chooser.locator('.toolbar input[data-name="name"]').fill("/home/deck2.pptx");
   await chooser.locator('.toolbar input[data-name="name"]').press("Enter");
   await expect(chooser).toHaveCount(0, { timeout: 60_000 });
-  // LibreOffice asks whether to keep the format: a window with no title of its own, its PowerPoint button at the right
-  // of its foot.
-  const ask = titled(/^X window$/);
+  // LibreOffice asks whether to keep the format: a window with no title of its own, so called by its class, its PowerPoint button at the
+  // right of its foot.
+  const ask = titled(/^Soffice$/);
   await expect(ask).toBeVisible({ timeout: 60_000 });
   const a = (await ask.locator("canvas").boundingBox())!;
   await page.screenshot({ path: test.info().outputPath("impress-3-keep.png") });
