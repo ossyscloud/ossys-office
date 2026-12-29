@@ -24,8 +24,9 @@
 # LibreOffice builds its own build tools for the build machine first (gcc and g++; the dev container's packages
 # gperf, flex, bison, zip, unzip, xsltproc and bzip2: scripts/setup-dev.sh), in the same tree (it must be built in
 # its source tree), then itself. The tree is large (about 9 GB with the objects) and the build takes about three
-# hours: it is kept in .cache/ports/libreoffice-build between runs (a run rebuilds only what changed), and the recipe
-# runs only when asked, OSSYS_LIBREOFFICE=1 (`OSSYS_LIBREOFFICE=1 pnpm ports libreoffice`), or when it has been built
+# hours: it is kept in .cache/ports/libreoffice-build between runs (a run rebuilds only what changed, and links the
+# program again; a change to a library of the GTK stack's that the program holds is such a run), and the recipe runs
+# only when asked, OSSYS_LIBREOFFICE=1 (`OSSYS_LIBREOFFICE=1 pnpm ports libreoffice`), or when it has been built
 # before. LO_JOBS sets the parallelism (10); LO_BUILD_ONLY=1 builds the tree and stops before staging anything.
 #
 # Installed: /usr/libexec/libreoffice (LibreOffice's own instdir, less what is never read here), with soffice.bin
@@ -38,11 +39,26 @@ version=26.8.4.1
 sha=3414c0f38fe853f91bf69a4cbf6266bf3f70af7067b6de2ab4eebb0f2f723cac
 url="https://download.documentfoundation.org/libreoffice/src/${version%.*}/libreoffice-$version.tar.xz"
 inputs=("$here/ossys.patch" "$here/LINUX_WASM32_GCC.mk" "$here/lo-cc" "$here/nofork.c" "$here/dlsym.c" "$here/std-prelude.hxx" "$here/soffice" "$here/ossys.xcd")
-up_to_date libreoffice "${inputs[@]}" && [ -x "$out/usr/libexec/libreoffice/program/soffice.bin" ] && exit 0
+# (Whether it was asked for is looked at before anything it stands on is built.)
 if [ "${OSSYS_LIBREOFFICE:-}" != 1 ] && [ ! -f "$ports/.libreoffice.built" ]; then
   echo "port: libreoffice: left out (a build of about three hours and 9 GB: OSSYS_LIBREOFFICE=1 builds it)"
   exit 0
 fi
+
+# The GTK stack's libraries LibreOffice is linked with (components/ossys-lgpl, in .cache/ports/dev-threads), and the
+# flavours of those that call setjmp built for programs without Asyncify (cairo-sjlj, gdk-pixbuf-sjlj, and sjlj-libs'
+# libpng and FreeType, which lo-cc puts first at every link); X's session libraries and Xinerama in their threaded
+# flavour, which LibreOffice's configure requires of an X build (OSSys has no session manager, and one screen).
+source "$(port gtk3)/meson.sh"
+"$(port cairo-sjlj)/build.sh"
+"$(port gdk-pixbuf-sjlj)/build.sh"
+OSSYS_PORT_THREADS=1 "$(port libice)/build.sh"
+OSSYS_PORT_THREADS=1 "$(port libsm)/build.sh"
+OSSYS_PORT_THREADS=1 "$(port libxinerama)/build.sh"
+# Nothing to do if the recipe is unchanged and the libraries the program holds hold what they did when it was linked
+# (lib.sh's note_linked, below): a new GTK, cairo or Pango means a new link, and only that, since the program is taken
+# away before make runs and its objects are not.
+up_to_date libreoffice "${inputs[@]}" && same_linked libreoffice && [ -x "$out/usr/libexec/libreoffice/program/soffice.bin" ] && exit 0
 
 # Autoconf and Automake (components/ossys-gnu's autotools recipe, for the build machine): configure is made again
 # from the patched configure.ac, and ICU's build runs autoconf too.
@@ -63,28 +79,22 @@ if [ "$(cat "$src/.ossys-patched" 2>/dev/null)" != "$stamp" ]; then
   echo "$stamp" > "$src/.ossys-patched"
 fi
 
-# The GTK stack's libraries LibreOffice is linked with (components/ossys-lgpl, in .cache/ports/dev-threads), and the
-# flavours of those that call setjmp built for programs without Asyncify (cairo-sjlj, gdk-pixbuf-sjlj, and sjlj-libs'
-# libpng and FreeType, which lo-cc puts first at every link); X's session libraries and Xinerama in their threaded
-# flavour, which LibreOffice's configure requires of an X build (OSSys has no session manager, and one screen).
-source "$(port gtk3)/meson.sh"
-"$(port cairo-sjlj)/build.sh"
-"$(port gdk-pixbuf-sjlj)/build.sh"
-OSSYS_PORT_THREADS=1 "$(port libice)/build.sh"
-OSSYS_PORT_THREADS=1 "$(port libsm)/build.sh"
-OSSYS_PORT_THREADS=1 "$(port libxinerama)/build.sh"
-# The GTK stack's libraries as LibreOffice is to find them: a directory of links to dev-threads' static libraries
-# less OSSys's ICU, libxml2, libxslt and HarfBuzz (LibreOffice links its own) and less the ordinary flavours of the
-# libraries that call setjmp (lo-cc names the others' directories); and X's and zlib's headers alone, as a
+# The GTK stack's libraries as LibreOffice is to find them: a directory of links to those of dev-threads' static
+# libraries that the stack and X are, by name. Not all that is there: LibreOffice links its own ICU, libxml2, HarfBuzz,
+# LibTIFF, libwebp, Little CMS, Hunspell and more, by -l, and this directory comes before some of theirs, so one of
+# the same name would be taken in place of its own. Nor the ordinary flavours of the libraries that call setjmp: the
+# others' are in a directory of links of their own, which lo-cc puts first. And X's and zlib's headers alone, as a
 # directory of links, for configure (--x-includes): dev-threads' include directory also holds OSSys's ICU, which
 # must never be found before LibreOffice's. pkg-config (below) names the directory of links in place of
 # dev-threads' own.
 sys="$work/sys"
-rm -rf "$sys" && mkdir -p "$sys/include" "$sys/lib"
+rm -rf "$sys" && mkdir -p "$sys/include" "$sys/lib" "$sys/sjlj"
 ln -s "$dev/include/X11" "$dev/include/xcb" "$dev/include/zlib.h" "$dev/include/zconf.h" "$sys/include/"
-for l in "$dev"/lib/*.a; do
-  case "${l##*/}" in libicu*|libxml2*|libxslt*|libexslt*|libharfbuzz*|libcairo.a|libgdk_pixbuf-2.0.a|libpng*|libfreetype*) ;; *) ln -s "$l" "$sys/lib/" ;; esac
+for l in gtk-3 gdk-3 atk-1.0 cairo-gobject pango-1.0 pangocairo-1.0 pangoft2-1.0 gio-2.0 gmodule-2.0 gobject-2.0 glib-2.0 pcre2-8 ffi \
+  fribidi fontconfig pixman-1 epoxy z X11 X11-xcb xcb xcb-render xcb-shm Xau Xext Xrender Xi Xrandr Xcursor Xfixes Xinerama SM ICE; do
+  [ ! -f "$dev/lib/lib$l.a" ] || ln -s "$dev/lib/lib$l.a" "$sys/lib/"
 done
+ln -s "$ports"/cairo-sjlj/lib/libcairo.a "$ports"/gdk-pixbuf-sjlj/lib/libgdk_pixbuf-2.0.a "$ports"/dev-threads-sjlj/lib/{libpng,libpng16,libfreetype}.a "$sys/sjlj/"
 # pkg-config: the bundled libraries' .pc files that LibreOffice's makefiles name in PKG_CONFIG_PATH, then the GTK
 # stack's (never the build machine's), as for static linking; HarfBuzz and libxml2 are LibreOffice's own, so the
 # stack's are left out of what it says to link (Pango and fontconfig use LibreOffice's: the same libxml2 release,
@@ -135,7 +145,11 @@ if ! cmp -s "$work/options.now" "$work/options.configured" || [ ! -f config_host
 fi
 # The bundled libraries' releases, from the addresses LibreOffice's download.lst names, checked by its SHA-256s.
 quietly "$work/fetch.log" make fetch
-quietly "$work/build.log" nice make build
+# (The program is always linked again: LibreOffice's makefiles do not know the libraries outside its tree, nor lo-cc
+# and what it adds to a link. What the link takes from which library is kept, for the check above.)
+rm -f instdir/program/soffice.bin
+mkdir -p "$work/linked"
+OSSYS_CC_LINKED="$work/linked" quietly "$work/build.log" nice make build
 [ "${LO_BUILD_ONLY:-}" != 1 ] || exit 0
 
 # Installed: LibreOffice's instdir as /usr/libexec/libreoffice, less what it never reads here or what is left out for
@@ -184,5 +198,6 @@ applies to the libraries built into it, each under its own licence. You may have
                           ossys/ossys.xcd is installed as share/registry/ossys.xcd, and ossys/soffice as
                           /usr/bin/soffice.
 EOT
+note_linked libreoffice "$work" "$work/linked/soffice.bin.extracted"
 mark_built libreoffice
 echo "port: libreoffice $version -> $lib ($(du -sk "$lib" | cut -f1) KiB; soffice.bin $(( $(stat -c %s "$lib/program/soffice.bin") / 1024 )) KiB)"
