@@ -1,5 +1,5 @@
 // LibreOffice Impress in a window of its own (components/ossys-office, GTK 3 on the desktop's X server): a presentation
-// opened, its first slide's title typed over, saved as .odp (Ctrl+S) and as .pptx (Save As, GTK's file chooser, then
+// opened, its first slide's title typed over, saved as .odp (Ctrl+S) and as .pptx (Save As, the system's file chooser, then
 // LibreOffice's question of keeping the format), each saved file then converted headless to a PDF that must hold the
 // new text. deck.odp is tests/fixtures/deck.odp (made by make.py), typed in as base64. Skipped when the image has no
 // LibreOffice (OSSYS_LIBREOFFICE=1 pnpm ports libreoffice).
@@ -56,17 +56,15 @@ test("Impress: a presentation opened, a slide's title typed over, saved as .odp 
   // Ctrl+S saves it as it is, .odp.
   await page.keyboard.press("Control+KeyS");
 
-  // Save As (Ctrl+Shift+S): GTK's chooser, the whole path typed as the name; its extension chooses the format. (Pressed
+  // Save As (Ctrl+Shift+S): the system's file chooser (ADR 0164), the whole path typed as the name; its extension chooses the format. (Pressed
   // until the chooser comes: while LibreOffice saves, a bar in its status bar, it takes no keys.)
-  const chooser = titled(/^Save$/);
+  const chooser = page.locator('.window[data-kind="icons"]').filter({ has: page.locator(".title", { hasText: / asks where to save a file$/ }) });
   await expect(async () => {
     if (!(await chooser.count())) await page.keyboard.press("Control+Shift+KeyS");
     await expect(chooser).toBeVisible({ timeout: 15_000 });
   }).toPass({ timeout: 300_000 });
-  await page.waitForTimeout(1000);
-  await page.keyboard.press("Control+KeyA");
-  await page.keyboard.type("/home/deck2.pptx");
-  await page.keyboard.press("Enter");
+  await chooser.locator('.toolbar input[data-name="name"]').fill("/home/deck2.pptx");
+  await chooser.locator('.toolbar input[data-name="name"]').press("Enter");
   await expect(chooser).toHaveCount(0, { timeout: 60_000 });
   // LibreOffice asks whether to keep the format: a window with no title of its own, its PowerPoint button at the right
   // of its foot.

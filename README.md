@@ -53,7 +53,7 @@ double-clicks `!Write`, `!Sheets` and `!Slides`, each of which opens a new docum
 drawing (`sketch.odg`) and a formula (`sum.mml`), which open in Diagrams (Draw) and Formula (Math). The fixtures are made by
 `tests/fixtures/make.py`. `tests/impress.spec.ts` opens the `.odp` in
 Impress's window, types over its first slide's title, saves it (Ctrl+S) and
-saves it again as `.pptx` (Save As: GTK's file chooser, then LibreOffice's
+saves it again as `.pptx` (Save As: the system's file chooser, then LibreOffice's
 question of keeping the format), and checks that both files convert to PDFs
 holding the new title.
 
