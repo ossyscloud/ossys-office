@@ -66,8 +66,8 @@ CorelDRAW's `.cdr` and Publisher's `.pub`, which it imports) and `!Formula` (Mat
 is Diagrams because `/apps/!Draw` is the base's own drawing program; SVG, PDF and pictures stay with the applications
 that have them. Double-clicked alone, each opens a new document; given a file, that file. Their
 `!Boot` files claim the types, so a double-click on a document opens it in its application. A presentation's menu
-(File) also has **View as PDF** (`!Slides/ViewPDF`): LibreOffice, headless, converts it in a directory of `/tmp`
-(LibreOffice's profile kept in `/tmp/.libreoffice-<uid>` for the session) and MuPDF's viewer, `mutool view`, from the
+(File) also has **View as PDF** (`!Slides/ViewPDF`): LibreOffice, headless, converts it in a directory of `/tmp/.ossys`
+(LibreOffice's profile kept in `/tmp/.ossys/libreoffice-<uid>` for the session) and MuPDF's viewer, `mutool view`, from the
 PDF application (ossys-agpl), shows the PDF, deleted when its window closes; without the PDF application the entry is
 absent (`filer openwith ... --if /usr/bin/mutool`, the Filer's second ways to open a type).
 

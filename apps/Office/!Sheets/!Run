@@ -2,6 +2,10 @@
 # !Run for Sheets: LibreOffice Calc (/usr/bin/soffice; MPL-2.0, its licence and where its source is in /usr/share/doc/libreoffice)
 # in a window of its own (GTK 3 on the desktop's X server): a new spreadsheet when double-clicked itself, else the
 # spreadsheet it is given. What it says (GLib's warnings at its
-# start, as every GTK program's) goes to /tmp/soffice.log, so that no console opens for it; LibreOffice's program
+# start, as every GTK program's) goes to /tmp/.ossys/soffice.log, so that no console opens for it; LibreOffice's program
 # does not link the system-log helper the GTK applications use (that would rebuild it).
-exec /usr/bin/soffice --calc "$@" >>/tmp/soffice.log 2>&1
+# (Not in /tmp itself, where a confined program could leave a link for the shell to write through: OSSys's ADR 0178.)
+log=/tmp/.ossys/soffice.log
+[ -d /tmp/.ossys ] || mkdir -m 700 /tmp/.ossys 2>/dev/null || log=/dev/null
+: >"$log"
+exec /usr/bin/soffice --calc "$@" >>"$log" 2>&1
